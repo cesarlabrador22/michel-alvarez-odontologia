@@ -684,7 +684,7 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
     <div class="design-presets" role="group" aria-label="Forma de la sonrisa">
      <button data-profile="0" aria-pressed="true"><svg viewBox="0 0 46 28"><path d="M4 5Q6 2 17 3Q22 4 22 9V22Q21 26 6 24Q3 23 4 5ZM42 5Q40 2 29 3Q24 4 24 9V22Q25 26 40 24Q43 23 42 5Z"/></svg>Natural</button>
      <button data-profile="1" aria-pressed="false"><svg viewBox="0 0 46 28"><rect x="3" y="3" width="19" height="22" rx="7"/><rect x="24" y="3" width="19" height="22" rx="7"/></svg>Redondeada</button>
-     <button data-profile="2" aria-pressed="false"><svg viewBox="0 0 46 28"><rect x="3" y="3" width="19" height="22" rx="2"/><rect x="24" y="3" width="19" height="22" rx="2"/></svg>Recta</button>
+     <button data-profile="2" aria-pressed="false"><svg viewBox="0 0 46 28"><rect x="3" y="3" width="19" height="22" rx="2"/><rect x="24" y="3" width="19" height="22" rx="2"/></svg>Recta marcada</button>
     </div>
    </div>
    <small class="sm-legal">Simulación estética orientativa. El resultado real de un tratamiento puede variar.</small>
@@ -716,12 +716,12 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
    </div>
    <div id="sm-design" hidden>
     <div class="sm-sliders">
-     <label>Largo <output id="v-length"></output><input data-geo="length" type="range" aria-label="Largo" min="-12" max="18"></label>
-     <label>Ancho central <output id="v-width"></output><input data-geo="width" type="range" aria-label="Ancho central" min="-12" max="15"></label>
-     <label>Regularidad <output id="v-align"></output><input data-geo="align" type="range" aria-label="Regularidad" min="0" max="100"></label>
-     <label>Claridad <output id="v-tone"></output><input data-geo="tone" type="range" aria-label="Claridad" min="0" max="100"></label>
+     <label>Largo visible <output id="v-length"></output><input data-geo="length" type="range" aria-label="Largo visible" min="-22" max="34"></label>
+     <label>Ancho central <output id="v-width"></output><input data-geo="width" type="range" aria-label="Ancho central" min="-18" max="26"></label>
+     <label>Alineación del borde <output id="v-align"></output><input data-geo="align" type="range" aria-label="Alineación del borde" min="0" max="100"></label>
+     <label>Tono (opcional) <output id="v-tone"></output><input data-geo="tone" type="range" aria-label="Tono (opcional)" min="0" max="100"></label>
     </div>
-    <div class="ds-actions"><button id="ds-reset">Restablecer diseño</button><a data-book="Diseño de sonrisa" href="#agenda">Probar una cita ↗</a></div>
+    <div class="ds-actions"><button id="ds-reset">Restablecer diseño</button><button type="button" id="ds-neutral">Ver sin blanqueamiento</button><a data-book="Diseño de sonrisa" href="#agenda">Probar una cita ↗</a></div>
    </div>
    <small class="sm-legal">Simulación estética orientativa. El resultado real de un tratamiento puede variar.</small>
   </div>
@@ -1164,7 +1164,7 @@ function selectTeeth(src,points,rectangular=false){
  const kept=keepBand(mask,w,h,rectangular);
  const ok=sampleR.length>4&&hi>70&&kept>Math.max(36,total*(rectangular?.035:.11))&&(!rectangular||sum<total*.94);
  if(!ok)mask.fill(0);
- return {x,y,w,h,b,patch,p,original,mask,ok,hi}
+ return {x,y,w,h,b,patch,p,original,mask,ok,hi,opening:shape,rectangular}
 }
 // Soft luminance curve and selective reduction of warm chroma. No smoothing or geometric change to the photo.
 function whiten(region,amount,showMask){
@@ -1191,11 +1191,11 @@ let src,region,personal=false,loading=false,zoom=true,editing=false,tool='',hist
 const message=text=>el('message').textContent=text;
 const demo=[[263,263],[291,246],[326,235],[370,229],[425,231],[463,228],[507,218],[543,211],[570,206],[602,208],[586,249],[565,260],[505,267],[461,271],[393,274],[360,281],[326,290],[291,285]];
 // Photo-space smile study. Warp the existing enamel texture without replacing the face.
-let shaping=false,profile=0,values={};
+let shaping=false,profile=0,values={}; // Contorno dental v2
 const looks=[
- {length:7,width:5,align:45,tone:32},
- {length:12,width:3,align:65,tone:47},
- {length:10,width:10,align:85,tone:55}
+ {length:19,width:9,align:67,tone:0},
+ {length:23,width:5,align:76,tone:0},
+ {length:34,width:21,align:94,tone:0}
 ];
 const ranges=all('[data-geo]');
 function syncDesign(){
@@ -1203,19 +1203,21 @@ function syncDesign(){
  all('[data-profile]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.profile===profile));
  if(+split.value===100)compare(0);paint(true)
 }
-function setLook(n){profile=n;values={...looks[n]};syncDesign()}
+function setLook(n){profile=n;values={...looks[n]};syncDesign();if(shaping)compare(0)}
 function workspace(on){
  shaping=on;section.classList.toggle('shaping',on);
  all('[data-sm-mode]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.smMode==='shape')===on));
  el('title').innerHTML=on?'Diseña tu<br><span>sonrisa.</span>':'Simula el<br><span>blanqueamiento.</span>';
- el('subtitle').textContent=on?'Elige un contorno y ajusta las proporciones de los dientes delanteros. Usa una foto de frente con los dientes visibles.':'Elige una foto de frente, con luz natural y los dientes visibles. Desliza la línea para comparar el cambio.';
+ el('subtitle').textContent=on?'Cambia el largo, el ancho y el borde de los dientes de adelante. Pulsa «Antes» y «Después» para comparar el contorno en la misma foto, sin necesidad de aclarar el tono.':'Elige una foto de frente, con luz natural y los dientes visibles. Desliza la línea para comparar el cambio.';
  el('profiles').hidden=!on||editing;el('design').hidden=!on||editing;el('light').hidden=on||editing;
+ if(region)toggleZoom(on||!personal);
  canvas.setAttribute('aria-label',on?'Diseño de sonrisa antes y después':'Blanqueamiento antes y después');
- compare(50);paint(true);
+ compare(on?0:50);paint(true);
 }
 all('[data-profile]').forEach(b=>b.onclick=()=>setLook(+b.dataset.profile));
 ranges.forEach(b=>b.oninput=()=>{values[b.dataset.geo]=+b.value;syncDesign()});
 $('#ds-reset').onclick=()=>{setLook(0);compare(50)};
+$('#ds-neutral').onclick=()=>{values.tone=0;syncDesign();compare(0)};
 all('[data-sm-mode]').forEach(b=>b.onclick=()=>{
  const on=b.dataset.smMode==='shape';
  try{historyReplace(on)}catch{}
@@ -1289,10 +1291,13 @@ function reshape(r){
   if(a)for(let k=0;k<3;k++)enhanced[4*i+k]+=(dst[4*i+k]-enhanced[4*i+k])*a
  }
  const align=values.align/100,dl=values.length/100,dx=values.width/100;
- const shape=profile===1?.135:profile===2?-.05:.03;
+ const shape=profile===1?.35:profile===2?-.12:.14;
+ const centerIndex=edges.indexOf(middle);
  const target=edges.map((e,i)=>{
-  const offset=(e-middle)/cw,n=Math.abs(i-edges.indexOf(middle));
-  return e+Math.sign(offset)*cw*(n===1?dx:n===2?dx*.6:0)+align*(Math.sign(offset)*[0,1,1.78,2.49][n]-offset)*cw*.38
+  const offset=(e-middle)/cw,n=Math.abs(i-centerIndex);
+  if(i===0||i===edges.length-1||!n)return e;
+  const interior=e+Math.sign(offset)*cw*(n===1?dx:dx*.55)+align*(Math.sign(offset)*[0,1,1.78,2.49][n]-offset)*cw*.8;
+  return Math.max((edges[i-1]+e)*.5,Math.min((edges[i+1]+e)*.5,interior));
  });
  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
  for(let x=Math.ceil(target[0]);x<target.at(-1);x++){
@@ -1303,13 +1308,14 @@ function reshape(r){
   const edge=bottom[xi],gum=top[xi],height=edge-gum;
   if(height<3||xi<left||xi>right)continue;
   const offset=(x-middle)/cw;
-  const goal=base+(x-middle)*slope+depth*(.068-.03*offset*offset);
-  const shift=clamp((goal-edge)*align,-.18*depth,.18*depth);
-  const delta=taper*clamp(shift+height*(dl-shape*(Math.pow(u,4)-.12)),-height*.21,height*.26);
-  const guard=Math.max(2,depth*.30);
+  const goal=base+(x-middle)*slope+depth*(.09-.043*offset*offset);
+  const shift=clamp((goal-edge)*align,-.27*depth,.27*depth);
+  const delta=taper*clamp(shift+height*(dl-shape*(Math.pow(Math.abs(u),3)-.07)),-height*.31,height*.43);
+  const guard=Math.max(4,depth*.35+Math.max(0,delta));
   for(let y=Math.max(0,Math.floor(gum)-1);y<Math.min(h,edge+guard);y++){
-   const i=y*w+x,j=4*i,vertical=smooth(gum-1,gum+height*.46,y)*(1-smooth(edge+Math.max(0,delta),edge+guard+1,y));
-   if(!vertical)continue;
+   const i=y*w+x,j=4*i,inside=(r.opening?.[j+3]??255)/255;
+   const vertical=smooth(gum-1,gum+height*.32,y)*(1-smooth(edge+Math.max(0,delta),edge+guard,y));
+   if(!vertical||!inside)continue;
    let px=clamp(x+(sx-x)*taper*vertical,0,w-1.001);
    const hScale=unit((y-gum)/Math.max(2,height+delta));
    let py=clamp(y-delta*hScale*vertical,0,h-1.001);
@@ -1317,8 +1323,10 @@ function reshape(r){
    const coverage=Math.max(mask[i],mask[s],mask[s+w],mask[s+1])/255;
    if(coverage<.04)continue;
    const redness=(src[j]-src[j+1])/(src[j+1]+25);
-   const safe=mask[i]>65?1:(1-smooth(.17,.43,redness));
-   const amount=coverage*safe;
+   const dstL=.21*src[j]+.72*src[j+1]+.07*src[j+2];
+   const protectedLip=r.rectangular?1-smooth(.12,.31,redness):1-smooth(.23,.62,redness)*smooth(36,113,dstL);
+   const safe=mask[i]>65?1:protectedLip;
+   const amount=coverage*safe*inside;
    for(let k=0;k<3;k++){
     const f=4*s+k,bf=f+4*w;
     let val=(enhanced[f]*(1-ax)+enhanced[f+4]*ax)*(1-ay)+(enhanced[bf]*(1-ax)+enhanced[bf+4]*ax)*ay;
@@ -1346,7 +1354,7 @@ function draw(){
  let scale=Math.min(w/src.width,h/src.height),tx=(w-src.width*scale)/2,ty=(h-src.height*scale)/2;
  if(zoom&&region){
   const b=region.b;
-  scale=Math.max(scale,Math.min(w/(b.w*(personal?1.65:1.7)),h/(b.h*1.7)));
+  scale=Math.max(scale,Math.min(w/(b.w*(shaping?1.30:personal?1.65:1.7)),h/(b.h*(shaping?1.55:1.7))));
   tx=Math.max(Math.min(0,w-src.width*scale),Math.min(Math.max(0,w-src.width*scale),w*.5-(b.x+b.w*.5)*scale));
   ty=Math.max(Math.min(0,h-src.height*scale),Math.min(Math.max(0,h-src.height*scale),h*.49-(b.y+b.h*.5)*scale));
  }
@@ -1385,7 +1393,7 @@ function clear(){
  region=null;history=[];file.value='';ctx.clearRect(0,0,canvas.width,canvas.height);drag=null;
 }
 function toggleZoom(next){
- zoom=!!next;el('zoom').textContent=zoom?'Foto completa':'Acercar sonrisa';el('zoom').hidden=!personal||!region||loading;
+ zoom=!!next;el('zoom').textContent=zoom?'Foto completa':'Acercar sonrisa';el('zoom').hidden=(!personal&&!shaping)||!region||loading;
  paint()
 }
 function selectTool(name){
@@ -1451,6 +1459,7 @@ function xy(e){
 }
 function mark(u,v){
  const {mask,x,y,w,h}=region;
+ region.geometry=null;
  let rad=+el('size').value*transform.density/transform.scale*.5;
  rad=Math.max(1,rad);
  let x0=drag.u-x,y0=drag.v-y,x1=u-x,y1=v-y,dx=x1-x0,dy=y1-y0;
@@ -1498,7 +1507,7 @@ el('done').onclick=()=>{
  history=[];edit(false);toggleZoom(true);
 };
 el('undo').onclick=()=>{
- if(!history.length)return;let prev=history.pop();region=prev.area;region.mask=prev.mask;toggleZoom(true);selectTool(tool==='box'?'erase':tool);paint(true)
+ if(!history.length)return;let prev=history.pop();region=prev.area;region.mask=prev.mask;region.geometry=null;toggleZoom(true);selectTool(tool==='box'?'erase':tool);paint(true)
 };
 all('[data-tool]').forEach(b=>b.onclick=()=>selectTool(b.dataset.tool));
 el('zoom').onclick=()=>toggleZoom(!zoom);
