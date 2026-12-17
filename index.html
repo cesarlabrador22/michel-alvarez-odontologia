@@ -1212,8 +1212,8 @@ const finishLabels=['Natural','Premium','Hollywood'];
 const hints=['Tono marfil suave y bordes redondeados.','Porcelana luminosa y contornos equilibrados.','Blanco intenso y bordes más rectos.'];
 const looks=[
  {length:5,width:0,align:67,tone:58},
- {length:7,width:3,align:54,tone:79},
- {length:10,width:7,align:32,tone:97}
+ {length:7,width:3,align:54,tone:74},
+ {length:10,width:7,align:32,tone:92}
 ];
 const ranges=all('[data-geo]');
 function syncDesign(){
@@ -1365,18 +1365,22 @@ function reshape(r,style=profile,params=values,context=r.p){
   const i=y*w+x,j=4*i,open=opening[j+3]/255*(1-(r.erased?.[i]||0)/255);
   if(open<.01)continue;
   const red=src[j]-src[j+1],orig=src[j+1];
-  const lip=smooth(28,62,red)*smooth(50,135,src[j]);
+  const nearEdge=smooth(.46,.83,(y-(x-ctr)*slope-top)/height);
+  const amber=smooth(-2,15,orig-src[j+2]);
+  const lip=smooth(28,62,red)*smooth(50,135,src[j])*(1-nearEdge*amber);
   if(lip>.995)continue;
   const u=x-center+slope*(y-(line-height*.52)),z=Math.abs(u)/front;
   const offset=(x-ctr)*slope,v=y-offset;
   const side=u>0?d.arcRight:d.arcLeft;
   const shallow=1-smooth(.8,1.22,height/scale);
-  const rim=line+scale*(smooth(1,2.65,z)*(side+.045)-(arc-.5)*.039*z*z+.055*shallow);
+  const rim=line+scale*(smooth(1,2.65,z)*(side+.045)-(arc-.5)*.039*z*z
+     +shallow*(.022+.054*smooth(.55,1.71,z))
+     -(1-shallow)*(.034+.078*smooth(.9,1.8,z)));
   const neck=Math.min(top+height*.22,Math.max(top-height*.28,gum[x]-offset));
   const depth=Math.max(1.17*scale,(rim-neck)*1.47);
   const tu=.502+u/front*.16;
-  const tv=.929+(v-rim)*.81/depth-.055*smooth(.9,1.17,z)+.044*smooth(1.6,2.1,z)-.069*smooth(2.13,2.56,z);
-  const baseMask=mask[i]/255,fade=smooth(0,scale*.45,Math.min(x-left,right-x))*(1-smooth(1.98,2.77,z));
+  const tv=.938+(v-rim)*.81/depth-.064*smooth(.9,1.17,z)+.041*smooth(1.6,2.1,z)-.069*smooth(2.13,2.56,z);
+  const baseMask=mask[i]/255,fade=smooth(0,scale*.45,Math.min(x-left,right-x))*(1-smooth(1.77,2.62,z));
   const guard=open*(1-lip);
   // Keep original enamel in transition areas, including the lower teeth.
   const tint=baseMask*guard*(.34+.54*tone);
@@ -1397,7 +1401,8 @@ function reshape(r,style=profile,params=values,context=r.p){
   const under=dst[j+3]/255*(1-a),weight=a+under;
   for(let k=0;k<3;k++){
    const lit=s[k]+(1-smooth(135,205,s[k]))*16;
-   const shade=lit*.77+(light*.52+115+tone*12)*.23-10*contact**3+daylight*3;
+   const shine=8*smooth(217,248,s[k]);
+   const shade=lit*.78+(light*.52+115+tone*12)*.22-12*contact**3+daylight*2+shine+(style===0?4:0);
    const enamel=shade+(k===2?-8:k===0?3:0);
    dst[j+k]=(enamel*a+dst[j+k]*under)/weight
   }
